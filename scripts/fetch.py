@@ -5,7 +5,7 @@
   python3 scripts/fetch.py download --types liquidations,trades --start 2025-06-28 --end 2026-12-05
   python3 scripts/fetch.py download --types orderbook --start 2026-10-01 --end 2026-11-30
 
-Optional: export CHD_API_KEY=...  (free account; removes the 60 files/min limit)
+Optional: put CHD_API_KEY=... into .env in the repo root (free account; removes the 60 files/min limit)
 Files land in data/raw/bybit/<type>/<symbol>/<date>/<HH>.<ext>; re-running resumes.
 Hours the server answers 404 for are logged to data/_meta/missing.csv (not assumed empty).
 """
@@ -15,6 +15,20 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 BASE = "https://api.cryptohftdata.com/download?file="
+
+
+def _load_env():
+    """Read KEY=value lines from .env in the repo root (real env vars win)."""
+    p = os.path.join(ROOT, ".env")
+    if os.path.exists(p):
+        for line in open(p):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_env()
 KEY = os.environ.get("CHD_API_KEY", "").strip()
 EXTS = ["parquet", "parquet.zst"]
 UA = {"User-Agent": "liq-scalper-research/0.1"}
