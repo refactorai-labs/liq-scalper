@@ -53,9 +53,9 @@ for g in (0.5, 1.0):
 # ---- N: piacsemleges -----------------------------------------------------------------------------
 alts = U30.copy(); alts[["BTCUSDT"]] = False
 WA = -alts.astype(float).div(alts.sum(axis=1).replace(0, np.nan), axis=0).fillna(0)
-for h in (0.5, 0.7):   # h: az alt-short mérete a BTC longhoz képest (béta-kiegyenlítés)
-    W = WA * h * 0.5 / max(h, 0.5); W["BTCUSDT"] = 0.5
-    add(f"N1_btc_vs_alts_h{h}", weekly(W), "neutral", f"BTC long 0,5x / top-30 alt kosár short {h*0.5/max(h,0.5):.2f}x, heti súlyozás")
+for h in (1.0, 0.7):   # h: az alt-short mérete a BTC longhoz képest (béta-kiegyenlítés)
+    W = WA * h * 0.5; W["BTCUSDT"] = 0.5
+    add(f"N1_btc_vs_alts_h{h}", weekly(W), "neutral", f"BTC long 0,5x / top-30 alt kosár short {h*0.5:.2f}x, heti súlyozás")
     add(f"N1_btc_vs_alts_bear_h{h}", weekly(W.where(~bull, 0.0, axis=0)), "neutral", "Ugyanaz, csak ha BTC < SMA200")
 
 for look in (1, 3, 7):
@@ -77,7 +77,7 @@ add("N4_lowvol_betaneutral", weekly((q_ls(-vol30, U30, short=False) * 1.5 + q_ls
 age = c.notna().cumsum()
 for a0, a1 in ((7, 60), (7, 30), (14, 90)):
     new = (age >= a0) & (age <= a1) & (qv.rolling(7, min_periods=3).median() > 1e7) & c.notna()
-    new[STABLE] = False
+    new[STABLE + [s for s in non_crypto() if s in new]] = False
     n = new.sum(axis=1)
     W = -new.astype(float).div(n.clip(lower=5), axis=0) * 0.5        # legfeljebb 10%/coin
     W["BTCUSDT"] = W["BTCUSDT"] + (-W.sum(axis=1))

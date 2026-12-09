@@ -52,7 +52,22 @@ def slippage(qv30):
     s = np.select([qv30 > 1e9, qv30 > 2e8, qv30 > 5e7, qv30 > 1e7], [0.0001, 0.0003, 0.0007, 0.0012], 0.0025)
     return pd.DataFrame(s, index=qv30.index, columns=qv30.columns)
 
+def non_crypto():
+    """2025 közepétől a Binance tokenizált részvény/ETF/nyersanyag perpeket is listáz. Ezek hétvégén alig
+    mozognak: ha a hétvégi napi ársáv mediánja a hétköznapinak < 60%-a, nem kriptónak számít (statikus tény
+    az eszközről, nem hozam-előretekintés). Csak a 2025-06 után listázottakra alkalmazva."""
+    if "nc" not in _cache:
+        c = D("c"); rng = D("h") / D("l") - 1
+        first = c.apply(lambda x: x.first_valid_index())
+        new = first[first >= "2025-06-01"].index
+        we = rng.index.dayofweek >= 5
+        ratio = rng[new][we].median() / rng[new][~we].median()
+        extra = ["OPENAIUSDT", "ANTHROPICUSDT", "JNJUSDT", "XLEUSDT", "ZCSHUSDT"]
+        _cache["nc"] = sorted(set(ratio[ratio < 0.6].index) | {e for e in extra if e in c})
+    return _cache["nc"]
+
 def universe(top=50, min_days=60, exclude=("USDCUSDT", "BUSDUSDT", "TUSDUSDT", "FDUSDUSDT", "USTUSDT")):
+    exclude = tuple(exclude) + tuple(non_crypto())
     """Napi jogosultsági maszk: legalább min_days napja listázott, és a 30 napos medián forgalom
     szerint a top N-ben van. Csak múltbeli adatból; a delistált coinok is benne vannak."""
     qv, c = D("qv"), D("c")
