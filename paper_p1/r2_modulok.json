@@ -1,0 +1,30 @@
+{
+ "rogzitve": "2026-12-09",
+ "forras": "research/r2 (2. kutatási kör), riport: reports/20_r2_riport.html",
+ "statusz": "ARNYEK: mindkét modul saját 1000 USDT-s könyvön fut, a P1 portfólió súlya minden rezsimben 0. A P1 döntési szabályait és súlyait nem érinti.",
+ "indulas": "2026-12-14T00:00:00Z",
+ "dijak": {"maker": 0.0002, "taker": 0.00055, "csuszas_grid_piaci": 0.0003, "funding": "tényleges"},
+ "G": {
+  "nev": "Trendirányú grid",
+  "coinok": ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","LTCUSDT","TRXUSDT","DOTUSDT","NEARUSDT","AAVEUSDT","UNIUSDT","SUIUSDT","1000PEPEUSDT","HYPEUSDT"],
+  "konyv": "coinonként a könyv 1/18 része, külön alkönyv, saját tőkéjét forgatja vissza",
+  "jel": "lezárt UTC napi gyertyákból: LONG grid ha zárás > SMA100 és 30 napos hozam > 0; SHORT grid ha zárás < SMA100 és 30 napos hozam < 0; különben nincs grid. A jel a következő nap 00:00 UTC-től érvényes. Feltétel: legalább 200 lezárt napi gyertya.",
+  "grid": {"sav_le": 0.35, "sav_fel": 0.35, "racskoz_mertani": 0.02, "tokeattet": 1.0, "stop_a_savon_tul": 0.10, "max_nap": 30, "szunet_stop_utan_nap": 1, "zaras_ha_jel_valt": true, "meret": "szintenként azonos darabszám"},
+  "teljesules": "5 perces gyertya; út: emelkedő gyertya O-L-H-C, eső O-H-L-C; a limit a szint árán teljesül, ha az ár szigorúan áthalad rajta",
+  "megall": "alkönyvek összesített visszaesése 30%"
+ },
+ "TS": {
+  "nev": "Trendkövetés long+short, top-30",
+  "univerzum": "naponta: legalább 60 napja listázott USDT perp, a 30 napos medián napi forgalom szerinti top 30; stabilcoinok és tokenizált részvény/ETF/nyersanyag perpek nélkül",
+  "jel": "s = átlag(előjel(zárás / zárás[-n] - 1), n = 20, 60, 120 nap)",
+  "suly": "w = 0.5 * s * min(0.40 / vol30, 2) * 3 / N, ahol vol30 a 30 napos évesített napi szórás, N az univerzum mérete; a 0.5 a fél méret",
+  "ujrasulyozas": "naponta 00:00 UTC-kor, az előző lezárt nap adatából, piaci megbízással (taker + forgalomfüggő csúszás)",
+  "megall": "könyv visszaesése 30%"
+ },
+ "elvaras_backtestbol": {
+  "G_1x": {"terv_2021_2024": "+2.2%/év, DD 33%", "forward_2025_2026": "+12.3%/év, DD 25%, 90% CI -13..+39%"},
+  "TS_teljes_meret": {"terv_2021_2024": "+7.5%/év, DD 61%", "forward_2025_2026": "+18.5%/év, DD 37%, 90% CI -30..+88%"},
+  "megjegyzes": "Binance adaton mérve; a forward időszak nem érintetlen. A fél méret a TS hozamát és visszaesését is nagyjából felezi."
+ },
+ "itelet": "26. hét (2027-06-14): TOVÁBB ha nettó > benchmark és visszaesés < 20%; MEGÁLL ha eléri a megállási szintet vagy az 52. héten a benchmark alatt van; egyébként megfigyelés folytatódik."
+}

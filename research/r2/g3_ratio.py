@@ -16,7 +16,7 @@ for a, b in PAIRS:
     day = c.resample("1D").last()
     atr = (day.pct_change().abs().rolling(14).mean()).shift(1).reindex(c.index, method="ffill").values
     for p, (w, st, sp, md) in PS.items():
-        eq, ex, cnt = sim(o.values, h.values, l.values, c.values, f.values, np.zeros(len(c), dtype=np.int64), atr,
+        eq, ex, cnt, _ = sim(o.values, h.values, l.values, c.values, f.values, np.zeros(len(c), dtype=np.int64), atr,
                           w, w, st, 1.0, sp, md * 288, 288, False, False, 1.0, 2 * (TAKER + 0.0002), 2 * (TAKER + 0.0002), 0.0, 0.01)
         out[(f"{a[:-4]}/{b[:-4]}", p)] = pd.Series(eq, index=c.index).resample("1D").last().pct_change()
 R = pd.DataFrame(out); R.to_parquet(OUT / "g3_ret.parquet")

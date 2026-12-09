@@ -65,6 +65,27 @@ def yrow(k, lab): return f'<tr><td>{lab}</td>' + "".join(cell(D["yr"][k].get(str
 yrtab = "".join(yrow(k, l) for k, l in [("C_btc_carry_proxy","BTC carry"),("T1_tsmom_ls_20_60_120","Trendkövetés long+short"),("G_TREND_LS_wide","Trendirányú grid 1x")] + [(k, k.split(" (")[0]) for k in list(D["ports"])[:4]] + [("X_btc_hold","BTC tartás")])
 sig = D["sig"]; nshort = sum(v == -1 for v in sig.values()); nlong = sum(v == 1 for v in sig.values())
 
+
+import pandas as pd
+TR = pd.read_parquet(OUT / "g4_trades.parquet")
+def trow(lab, y):
+    w = y.ret > 0
+    return (f'<tr><td>{lab}</td><td class="n">{len(y)}</td><td class="n">{pct(w.mean(),0,False)}</td>{cell(y.ret.mean(),2)}{cell(y.ret.median(),2)}'
+            f'{cell(y.ret[w].mean())}{cell(y.ret[~w].mean())}{cell(y.ret.max(),0)}{cell(y.ret.min(),0)}<td class="n">{num(y.days.mean(),1)}</td></tr>')
+trtab = "".join(trow(f"{nm}, {md} grid", TR[(TR.start >= a) & (TR.start < b) & (TR["mode"] == md)])
+                for nm, a, b in (("Tervezés 2021–24", "2021", "2025"), ("Forward 2025–26", "2025", "2027"), ("Ebből 2026 H2", "2026-07", "2027")) for md in ("long", "short"))
+def lrow(r): return (f'<tr><td>{r.sym}</td><td>{r["mode"]}</td><td class="n">{r.start:%Y-%m-%d}</td><td class="n">{num(r.days,1)}</td>'
+                     f'<td class="n">{r.p0:.4g}</td><td class="n">{r.p1:.4g}</td>{cell(r.ret)}</tr>')
+best = "".join(lrow(r) for _, r in TR.sort_values("ret", ascending=False).head(6).iterrows())
+worst = "".join(lrow(r) for _, r in TR.sort_values("ret").head(6).iterrows())
+LH = '<thead><tr><th>Coin</th><th>Irány</th><th class="n">Indulás</th><th class="n">Nap</th><th class="n">Induló ár</th><th class="n">Záró ár</th><th class="n">Eredmény</th></tr></thead>'
+TRADES = f"""<h3>Vannak-e nyerő trade-ek? Egy indított grid = egy trade</h3>
+<p>Igen, de kisebbségben. A trendirányú grid {len(TR)} indításából {pct((TR.ret>0).mean(),0,False)} zárt nyereséggel. A stratégia nem a találati arányból él: az átlagos nyerő grid nagyjából kétszer akkora, mint az átlagos vesztő. Az eredmény a grid saját tőkéjére vetítve, díjakkal és fundinggal.</p>
+<div class="tw"><table><thead><tr><th>Időszak, irány</th><th class="n">Grid</th><th class="n">Nyerő arány</th><th class="n">Átlag</th><th class="n">Medián</th><th class="n">Átlagos nyerő</th><th class="n">Átlagos vesztő</th><th class="n">Legjobb</th><th class="n">Legrosszabb</th><th class="n">Átl. nap</th></tr></thead><tbody>{trtab}</tbody></table></div>
+<p>A legrosszabb esetek short gridek, amelyeket egy hirtelen emelkedés a sáv tetején túl stopolt ki: ilyenkor a grid tőkéjének 40–47%-a vész el egyetlen trade-en. Ez a short grid alapkockázata, és egy medvepiaci visszapattanásnál most is fennáll.</p>
+<div class="tw"><table>{LH}<tbody><tr><th colspan="7">A hat legjobb</th></tr>{best}<tr><th colspan="7">A hat legrosszabb</th></tr>{worst}</tbody></table></div>
+"""
+
 CHART = {"eq": D["eq"], "regime": D["regime_grid"]}
 html = f'''<!DOCTYPE html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -162,6 +183,7 @@ th{{font-weight:600;color:var(--t2);font-size:12px;white-space:nowrap}}th.g{{tex
 <div class="tw"><table><thead><tr><th>Coin</th><th class="n">Indított grid</th><th class="n">Stop</th><th class="n">Kötés</th><th class="n">Kimutatott rácsprofit</th><th class="n">Díj + funding</th><th class="n">Valós összeredmény</th><th class="n">Forward hozam/év</th></tr></thead><tbody>{coinrows}</tbody></table></div>
 <p>A rácsprofit minden coinon nagy pozitív szám, a valós eredmény a coinok felén negatív. Az összeredményt néhány coin (AVAX, SUI, PEPE) húzza fel; ez gyenge szélesség.</p>
 
+{TRADES}
 <h3>Tőkeáttétel (trendirányú grid, 18 coin)</h3>
 <div class="tw"><table><thead><tr><th>Áttét</th><th class="n">Hozam/év 2021–24</th><th class="n">Max. visszaesés</th><th class="n">Hozam/év forward</th><th class="n">Max. visszaesés</th><th class="n">Likvidált grid</th></tr></thead><tbody>{levrows}</tbody></table></div>
 <p>Az áttét a visszaesést arányosan növeli, a hozamot nem. 3x-től megjelennek a likvidációk, 5x-nél mindkét időszak veszteséges. A korábban kért 10x ezen a stratégián nem életképes.</p>

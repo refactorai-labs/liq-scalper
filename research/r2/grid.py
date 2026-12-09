@@ -31,6 +31,7 @@ def sim(o, h, l, c, fund, sig, atrp, wdn, wup, step, lev, stop_pct, max_bars, co
     ngrids = 0; nstop = 0; nliq = 0; nfill = 0
     gp_tot = 0.0; fee_tot = 0.0; fund_tot = 0.0
     lv = np.empty(2000)
+    gres = np.zeros((20000, 4)); e0 = 1.0   # gridenként: indulás indexe, zárás indexe, mód, eredmény (a grid tőkéjére)
     N = 0; b = 0; s = 0; q = 0.0; pos = 0.0; cash = 0.0; inv = 0.0; start = 0; mode = 2
     slo = 0.0; shi = 1e18; rest = 0.0; px = 0.0
     for i in range(1, n):
@@ -68,7 +69,7 @@ def sim(o, h, l, c, fund, sig, atrp, wdn, wup, step, lev, stop_pct, max_bars, co
                     fee_tot += -pos * p0 * (taker + slip)
                 slo = lower * (1 - stop_pct) if stop_pct >= 0 else 0.0
                 shi = upper * (1 + stop_pct) if stop_pct >= 0 else 1e18
-                active = True; start = i; mode = m; ngrids += 1
+                active = True; start = i; mode = m; ngrids += 1; e0 = inv
         if active:
             # gyertyán belüli út
             if c[i] >= o[i]:
@@ -109,6 +110,7 @@ def sim(o, h, l, c, fund, sig, atrp, wdn, wup, step, lev, stop_pct, max_bars, co
                     break
             if closed:
                 active = False; cool = cool_bars; pos = 0.0
+                gres[ngrids - 1, 0] = start; gres[ngrids - 1, 1] = i; gres[ngrids - 1, 2] = mode; gres[ngrids - 1, 3] = (equity - rest) / e0 - 1
             else:
                 if fund[i] != 0.0:
                     cash -= pos * c[i] * fund[i]; fund_tot += pos * c[i] * fund[i]
@@ -120,10 +122,11 @@ def sim(o, h, l, c, fund, sig, atrp, wdn, wup, step, lev, stop_pct, max_bars, co
                     e = inv + cash + pos * sp - abs(pos) * sp * taker
                     fee_tot += abs(pos) * c[i] * (taker + slip)
                     equity = rest + max(e, 0.0); active = False; pos = 0.0
+                    gres[ngrids - 1, 0] = start; gres[ngrids - 1, 1] = i; gres[ngrids - 1, 2] = mode; gres[ngrids - 1, 3] = (equity - rest) / e0 - 1
                     cool = 0 if flip else 0
                 expo[i] = pos * c[i] / max(equity, 1e-9)
         eq[i] = equity
-    return eq, expo, np.array([ngrids, nstop, nliq, nfill, gp_tot, fee_tot, fund_tot])
+    return eq, expo, np.array([ngrids, nstop, nliq, nfill, gp_tot, fee_tot, fund_tot]), gres[:ngrids]
 
 _d = {}
 def load5(sym):
@@ -158,7 +161,7 @@ def run_grid(sym, sig, wdn=0.2, wup=0.2, step=0.01, lev=1.0, stop_pct=0.05, max_
     d = d.loc[start:end]; fr = fr.loc[start:end]
     sg = np.asarray(sig.reindex(d.index).fillna(2).values, dtype=np.int64)
     at = feats(load5(sym)[0]).atrp.reindex(d.index).values
-    eq, expo, cnt = sim(d.o.values, d.h.values, d.l.values, d.c.values, fr.values, sg, at, wdn, wup, step, lev,
+    eq, expo, cnt, _ = sim(d.o.values, d.h.values, d.l.values, d.c.values, fr.values, sg, at, wdn, wup, step, lev,
                         stop_pct, int(max_days * 288), int(cool_days * 288), use_atr, exit_on_flip, alloc,
                         MAKER, TAKER, slip, mmr)
     e = pd.Series(eq, index=d.index)
